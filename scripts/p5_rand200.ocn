@@ -1,0 +1,91 @@
+; HARKIRET/scripts/p5_rand200.ocn - 200-operation random test on ALU version 13 (OCEAN, no GUI).
+; Stimulus: verification/vectors/rand_s1.vec (verification/gen_vectors.py --n 200 --seed 1):
+;   200 random operations, half of the operands corner values (00 01 7F 80 FF 55 AA 0F F0),
+;   about 1 slot in 12 with an ignored opcode (000 / 111), about 1 in 20 with an asynchronous
+;   reset pulse during the operation or while the result is shown; SHL with random B[7:3].
+;   10 ns clock, 60 ns slots like T9, stop time 12,070 ns.
+; Runs alu8_tb (EE477_ALU8_P5_V13) with the extracted alu8 (config view, DUT -> av_extracted),
+; then with the schematic alu8, and checks
+;   every clock cycle: verification/check_cycles.py (reset, done, hold, value, settle)
+;   the 200 strobes:   scripts/check_vectors.py against rand_s1_expected.csv (same check as T9)
+; Results: HARKIRET/results/rand200/. Started from the CIW in the background:
+;   system("cd ~/ee477-alu8-final-project && git pull -q --rebase --autostash origin p5/v10 && (tcsh -c 'source ~/setup_ee477_ee577a_v2602.csh; cd ~/work_gpdk045; ocean -nograph < ~/ee477-alu8-final-project/HARKIRET/scripts/p5_rand200.ocn' > /tmp/p5r200.log 2>&1 &)")
+
+P5R_REPO = strcat(getShellEnvVar("HOME") "/ee477-alu8-final-project")
+P5R_WORK = strcat(getShellEnvVar("HOME") "/work_gpdk045/p5_rand200")
+P5R_LIB  = "EE477_ALU8_P5_V13"
+P5R_VEC  = strcat(P5R_REPO "/verification/vectors/rand_s1.vec")
+P5R_EXP  = strcat(P5R_REPO "/verification/vectors/rand_s1_expected.csv")
+P5R_OUT  = "HARKIRET/results/rand200"
+P5R_MODEL = "/home/ee577@vlab.usc.edu/CDS_GPDK45/gpdk045_v_5_0/models/spectre/gpdk045.scs"
+load(strcat(P5R_REPO "/verification/sim_sample.il"))
+
+procedure(P5Rsh(cmd)
+  system(sprintf(nil "cd %s && %s" P5R_REPO cmd)))
+
+procedure(P5Rstatus(msg)
+  P5Rsh(sprintf(nil "mkdir -p %s && echo \"$(date '+%%F %%T') %s\" >> %s/STATUS.txt" P5R_OUT msg P5R_OUT))
+  printf("R200| %s\n" msg))
+
+procedure(P5Rrun(view tag)
+  ; like VERrun (verification/sim_sample.il), but saves only the 13 outputs and the stimulus nets
+  ; (an extracted run of 12 us with "allpub" would be several GB)
+  let((pre stim p stopNs)
+    stopNs = 12070.0
+    pre = strcat(P5R_WORK "/" tag)
+    stim = strcat(pre "_stim.scs")
+    p = outfile(stim "w")
+    unless(p error("P5Rrun: cannot write %s" stim))
+    fprintf(p "simulator lang=spectre\nvec_include \"%s\"\n" P5R_VEC)
+    fprintf(p "PVDD (VDD 0) vsource dc=1\nPDUT (VDD_DUT 0) vsource dc=1\nPGND (GND 0) vsource dc=0\n")
+    close(p)
+    simulator('spectre)
+    design(P5R_LIB "alu8_tb" view)
+    resultsDir(pre)
+    modelFile(list(P5R_MODEL "mc"))
+    stimulusFile(?xlate nil stim)
+    analysis('tran ?stop sprintf(nil "%gn" stopNs) ?maxstep "20p")
+    temp(27)
+    saveOption('save "selected")
+    foreach(n '("result0" "result1" "result2" "result3" "result4" "result5" "result6" "result7"
+                "Z" "N" "C" "V" "done" "A0" "clk" "rst" "start")
+      save('v strcat("/" n)))
+    run()
+    VERsample(pre 200 10.0 stopNs nil)
+    pre))
+
+procedure(P5Rcheck(pre tag)
+  P5Rsh(sprintf(nil "PY='env -u PYTHONHOME -u PYTHONPATH -u LD_LIBRARY_PATH /usr/bin/python3 -E'; D=%s; mkdir -p $D; $PY verification/check_cycles.py --vec %s --samples %s_cycles.csv --json $D/%s_cycles.json > $D/%s_cycles_check.txt 2>&1; $PY scripts/check_vectors.py --samples %s_strobes.csv --expected %s --outputs 'result[7:0]' --outputs Z --outputs N --outputs C --outputs V --outputs done > $D/%s_strobes_check.txt 2>&1; cp %s_cycles.csv $D/%s_cycles.csv; cp %s_strobes.csv $D/%s_strobes.csv"
+                P5R_OUT P5R_VEC pre tag tag pre P5R_EXP tag pre tag pre tag))
+  P5Rstatus(sprintf(nil "%s: every cycle: %s" tag
+                    P5Rfirst(sprintf(nil "%s/%s/%s_cycles_check.txt" P5R_REPO P5R_OUT tag) "CYCLES")))
+  P5Rstatus(sprintf(nil "%s: strobes: %s" tag
+                    P5Rfirst(sprintf(nil "%s/%s/%s_strobes_check.txt" P5R_REPO P5R_OUT tag) "VECTORS"))))
+
+procedure(P5Rfirst(file pat)
+  ; last line of file matching pat (grep), or "?"
+  let((tmp p line s)
+    tmp = sprintf(nil "/tmp/p5r200_%d.txt" random(1000000))
+    system(sprintf(nil "grep '%s' %s | tail -1 > %s 2>/dev/null" pat file tmp))
+    p = infile(tmp)
+    s = "?"
+    when(p when(gets(line p) s = car(parseString(line "\n"))) close(p))
+    s))
+
+procedure(P5Rpush(msg)
+  P5Rsh(sprintf(nil "cp /tmp/p5r200.log %s/ocean.log 2>/dev/null; git add %s && git commit -qm '%s' ; git pull -q --rebase --autostash origin p5/v10 && git push -q origin p5/v10"
+                P5R_OUT P5R_OUT msg)))
+
+let((r)
+  createDir(strcat(getShellEnvVar("HOME") "/work_gpdk045"))
+  createDir(P5R_WORK)
+  P5Rstatus("started: rand_s1, 200 operations, 10 ns, ALU version 13")
+  ; extracted alu8 first (the one that counts), then the schematic
+  r = errset(P5Rrun("config" "extracted") t)
+  if(r then P5Rcheck(car(r) "extracted") else P5Rstatus("extracted: simulation FAILED (see ocean.log)"))
+  P5Rpush("P5: 200-operation random test on the extracted alu8, version 13 (vlab)")
+  r = errset(P5Rrun("schematic" "schematic") t)
+  if(r then P5Rcheck(car(r) "schematic") else P5Rstatus("schematic: simulation FAILED (see ocean.log)"))
+  P5Rstatus("done")
+  P5Rpush("P5: 200-operation random test on the schematic alu8, version 13 (vlab)"))
+exit()
