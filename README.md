@@ -4,7 +4,7 @@
 
 ![The final ALU layout extruded in 3D: transistors and Metal1 at the bottom, Metal2–Metal6 routing above](figures/hero_3d.png)
 
-A transistor-level 8-bit ALU with its own control FSM, designed in Cadence Virtuoso on the 45 nm gpdk045 process and taken from schematic through full-custom layout, DRC/LVS sign-off, parasitic extraction and post-layout timing. It was the final project of USC's EE 477 (MOS VLSI Circuit Design, Fall 2026), built by a team of five. **I was the integration lead:** I assembled and routed the full chip, signed it off, ran the post-layout verification, and led the 13-version optimization that cut its area by 38 % and its clock period by 48 %.
+A transistor-level 8-bit ALU with its own control FSM, designed in Cadence Virtuoso on the 45 nm gpdk045 process and taken from schematic through full-custom layout, DRC/LVS sign-off, parasitic extraction and post-layout timing. It was the final project of USC's EE 477 (MOS VLSI Circuit Design, Fall 2026), built by a team of five. **I was the integration lead:** I assembled and routed the full chip, signed it off, ran the post-layout verification, and led the 13-version optimization. From the first full layout (version 1) to the final one, area fell 88 % (4,292 → 495 µm²) and the clock period 69 % (4.5 → 1.4 ns); from version 2, the first build with the team's compact cells, area fell 38 % (804 → 495 µm²) and the clock period 48 % (2.7 → 1.4 ns).
 
 | Final design (version 13) | |
 |---|---|
@@ -13,7 +13,8 @@ A transistor-level 8-bit ALU with its own control FSM, designed in Cadence Virtu
 | Power | **12.0 µW** (extracted, 10 ns clock, official test) |
 | Sign-off | DRC **0 errors** (562 rule checks), LVS **match** (37/37 pins), Quantus RC extraction |
 | Verification | Official test 20/20 on schematic and extracted; my 200-operation random test checked in **every one of 1,206 clock cycles** |
-| From the first full layout | 4,292 → 495 µm² (−88 %), 4.5 → 1.4 ns (−69 %) |
+| From the first full layout (v1) | 4,292 → 495 µm² (−88 %), 4.5 → 1.4 ns (−69 %) |
+| From the compact-cell build (v2) | 804 → 495 µm² (−38 %), 2.7 → 1.4 ns (−48 %) |
 
 ---
 
