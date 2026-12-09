@@ -35,6 +35,16 @@ On a five-person team, each person owned one block (adder, logic unit and shifte
 - **Timing closure and area optimization:** finding each new limit from the failing test rows and fixing it, over 13 versions.
 - **Verification beyond the spec:** a Python reference model, a random-test generator and an every-cycle checker.
 
+## Team
+
+| Member | Block |
+|---|---|
+| Andrew Wang ([@wandrew002](https://github.com/wandrew002)) | Arithmetic unit (ripple-carry adder) and test bench |
+| Nadeem Alabed ([@n4ddo](https://github.com/n4ddo)) | Logic unit, shifter and the shared layout conventions |
+| Kevin Lee ([@kevindlee84](https://github.com/kevindlee84)) | Flip-flops and result stage |
+| Meheer Rele ([@meheeeeer](https://github.com/meheeeeer)) | Control FSM |
+| Harkiret Singh ([@harkiret01](https://github.com/harkiret01)) | Integration, sign-off, verification and optimization |
+
 ## Floorplan
 
 ![Floorplan of version 13: datapath blocks abutted on shared 1.71 µm rows, the FSM and decode row on top, the result stage on the right](figures/floorplan.png)
